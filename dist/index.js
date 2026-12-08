@@ -33,8 +33,8 @@ import require$$1$5 from 'node:dns';
 import require$$5$3, { StringDecoder } from 'string_decoder';
 import * as child from 'child_process';
 import { setTimeout as setTimeout$1 } from 'timers';
-import path$1, { resolve } from 'node:path';
 import fs$1 from 'node:fs/promises';
+import path$1, { resolve } from 'node:path';
 import process$1 from 'node:process';
 
 // We use any as a valid input type
@@ -35037,418 +35037,1012 @@ function getOctokit(token, options, ...additionalPlugins) {
     return new GitHubWithPlugins(getOctokitOptions(token));
 }
 
+// src/commands.ts
+/**
+* Split `run` arguments around the script name for package managers that
+* require `--` to forward extra arguments to the script (npm, pnpm@6).
+*
+* The script name is the first positional argument that is neither a flag
+* nor the value of a preceding value-taking flag (e.g. `-w <workspace>`).
+* Everything before it (workspace/filter flags) stays in front; everything
+* after it is the script's own arguments.
+*
+* @param args The arguments passed after the `run` command.
+* @param valueFlags Flags that consume the following argument as their value.
+* @returns The args split into `before` the script, the `script` itself
+* (or `undefined` when there is no script name), and the `after` args.
+*/
 function splitRunArgs(args, valueFlags = []) {
-  for (let i = 0; i < args.length; i++) {
-    if (args[i].startsWith("-"))
-      continue;
-    if (i > 0 && valueFlags.includes(args[i - 1]))
-      continue;
-    return { before: args.slice(0, i), script: args[i], after: args.slice(i + 1) };
-  }
-  return { before: args, script: void 0, after: [] };
+	for (let i = 0; i < args.length; i++) {
+		if (args[i].startsWith("-")) continue;
+		if (i > 0 && valueFlags.includes(args[i - 1])) continue;
+		return {
+			before: args.slice(0, i),
+			script: args[i],
+			after: args.slice(i + 1)
+		};
+	}
+	return {
+		before: args,
+		script: void 0,
+		after: []
+	};
 }
 function dashDashArg(agent, agentCommand, valueFlags = []) {
-  return (args) => {
-    const { before, script, after } = splitRunArgs(args, valueFlags);
-    if (script === void 0)
-      return [agent, agentCommand, ...before];
-    if (after.length > 0)
-      return [agent, agentCommand, ...before, script, "--", ...after];
-    return [agent, agentCommand, ...before, script];
-  };
+	return (args) => {
+		const { before, script, after } = splitRunArgs(args, valueFlags);
+		if (script === void 0) return [
+			agent,
+			agentCommand,
+			...before
+		];
+		if (after.length > 0) return [
+			agent,
+			agentCommand,
+			...before,
+			script,
+			"--",
+			...after
+		];
+		return [
+			agent,
+			agentCommand,
+			...before,
+			script
+		];
+	};
 }
 const npm = {
-  "agent": ["npm", 0],
-  "run": dashDashArg("npm", "run", ["-w", "--workspace"]),
-  "install": ["npm", "i", 0],
-  "frozen": ["npm", "ci", 0],
-  "global": ["npm", "i", "-g", 0],
-  "add": ["npm", "i", 0],
-  "upgrade": ["npm", "update", 0],
-  "upgrade-interactive": null,
-  "dedupe": ["npm", "dedupe", 0],
-  "why": ["npm", "why", 0],
-  "execute": ["npx", 0],
-  "execute-local": ["npx", 0],
-  "uninstall": ["npm", "uninstall", 0],
-  "global_uninstall": ["npm", "uninstall", "-g", 0]
+	"agent": ["npm", 0],
+	"run": dashDashArg("npm", "run", ["-w", "--workspace"]),
+	"install": [
+		"npm",
+		"i",
+		0
+	],
+	"frozen": [
+		"npm",
+		"ci",
+		0
+	],
+	"global": [
+		"npm",
+		"i",
+		"-g",
+		0
+	],
+	"add": [
+		"npm",
+		"i",
+		0
+	],
+	"upgrade": [
+		"npm",
+		"update",
+		0
+	],
+	"upgrade-interactive": null,
+	"dedupe": [
+		"npm",
+		"dedupe",
+		0
+	],
+	"why": [
+		"npm",
+		"why",
+		0
+	],
+	"execute": ["npx", 0],
+	"execute-local": ["npx", 0],
+	"uninstall": [
+		"npm",
+		"uninstall",
+		0
+	],
+	"global_uninstall": [
+		"npm",
+		"uninstall",
+		"-g",
+		0
+	]
 };
+/** yarn 1 */
 const yarn = {
-  "agent": ["yarn", 0],
-  "run": ["yarn", "run", 0],
-  "install": ["yarn", "install", 0],
-  "frozen": ["yarn", "install", "--frozen-lockfile", 0],
-  "global": ["yarn", "global", "add", 0],
-  "add": ["yarn", "add", 0],
-  "upgrade": ["yarn", "upgrade", 0],
-  "upgrade-interactive": ["yarn", "upgrade-interactive", 0],
-  "dedupe": null,
-  "why": ["yarn", "why", 0],
-  "execute": ["npx", 0],
-  "execute-local": dashDashArg("yarn", "exec"),
-  "uninstall": ["yarn", "remove", 0],
-  "global_uninstall": ["yarn", "global", "remove", 0]
+	"agent": ["yarn", 0],
+	"run": [
+		"yarn",
+		"run",
+		0
+	],
+	"install": [
+		"yarn",
+		"install",
+		0
+	],
+	"frozen": [
+		"yarn",
+		"install",
+		"--frozen-lockfile",
+		0
+	],
+	"global": [
+		"yarn",
+		"global",
+		"add",
+		0
+	],
+	"add": [
+		"yarn",
+		"add",
+		0
+	],
+	"upgrade": [
+		"yarn",
+		"upgrade",
+		0
+	],
+	"upgrade-interactive": [
+		"yarn",
+		"upgrade-interactive",
+		0
+	],
+	"dedupe": null,
+	"why": [
+		"yarn",
+		"why",
+		0
+	],
+	"execute": ["npx", 0],
+	"execute-local": dashDashArg("yarn", "exec"),
+	"uninstall": [
+		"yarn",
+		"remove",
+		0
+	],
+	"global_uninstall": [
+		"yarn",
+		"global",
+		"remove",
+		0
+	]
 };
+/** yarn 2+ */
 const yarnBerry = {
-  ...yarn,
-  "frozen": ["yarn", "install", "--immutable", 0],
-  "upgrade": ["yarn", "up", 0],
-  "upgrade-interactive": ["yarn", "up", "-i", 0],
-  "dedupe": ["yarn", "dedupe", 0],
-  "execute": ["yarn", "dlx", 0],
-  "execute-local": ["yarn", "exec", 0],
-  // Yarn 2+ removed 'global', see https://github.com/yarnpkg/berry/issues/821
-  "global": ["npm", "i", "-g", 0],
-  "global_uninstall": ["npm", "uninstall", "-g", 0]
+	...yarn,
+	"frozen": [
+		"yarn",
+		"install",
+		"--immutable",
+		0
+	],
+	"upgrade": [
+		"yarn",
+		"up",
+		0
+	],
+	"upgrade-interactive": [
+		"yarn",
+		"up",
+		"-i",
+		0
+	],
+	"dedupe": [
+		"yarn",
+		"dedupe",
+		0
+	],
+	"execute": [
+		"yarn",
+		"dlx",
+		0
+	],
+	"execute-local": [
+		"yarn",
+		"exec",
+		0
+	],
+	"global": [
+		"npm",
+		"i",
+		"-g",
+		0
+	],
+	"global_uninstall": [
+		"npm",
+		"uninstall",
+		"-g",
+		0
+	]
 };
+/** pnpm command set, parameterized by the CLI executable name (`pnpm` / `rush-pnpm`) */
 function createPnpmCommands(cli) {
-  return {
-    "agent": [cli, 0],
-    "run": [cli, "run", 0],
-    "install": [cli, "i", 0],
-    "frozen": [cli, "i", "--frozen-lockfile", 0],
-    "global": [cli, "add", "-g", 0],
-    "add": [cli, "add", 0],
-    "upgrade": [cli, "update", 0],
-    "upgrade-interactive": [cli, "update", "-i", 0],
-    "dedupe": [cli, "dedupe", 0],
-    "why": [cli, "why", 0],
-    "execute": [cli, "dlx", 0],
-    "execute-local": [cli, "exec", 0],
-    "uninstall": [cli, "remove", 0],
-    "global_uninstall": [cli, "remove", "--global", 0]
-  };
+	return {
+		"agent": [cli, 0],
+		"run": [
+			cli,
+			"run",
+			0
+		],
+		"install": [
+			cli,
+			"i",
+			0
+		],
+		"frozen": [
+			cli,
+			"i",
+			"--frozen-lockfile",
+			0
+		],
+		"global": [
+			cli,
+			"add",
+			"-g",
+			0
+		],
+		"add": [
+			cli,
+			"add",
+			0
+		],
+		"upgrade": [
+			cli,
+			"update",
+			0
+		],
+		"upgrade-interactive": [
+			cli,
+			"update",
+			"-i",
+			0
+		],
+		"dedupe": [
+			cli,
+			"dedupe",
+			0
+		],
+		"why": [
+			cli,
+			"why",
+			0
+		],
+		"execute": [
+			cli,
+			"dlx",
+			0
+		],
+		"execute-local": [
+			cli,
+			"exec",
+			0
+		],
+		"uninstall": [
+			cli,
+			"remove",
+			0
+		],
+		"global_uninstall": [
+			cli,
+			"remove",
+			"--global",
+			0
+		]
+	};
 }
 const pnpm = createPnpmCommands("pnpm");
+/** pnpm via Rush (rush-pnpm) */
 const pnpmRush = createPnpmCommands("rush-pnpm");
 const bun = {
-  "agent": ["bun", 0],
-  "run": ["bun", "run", 0],
-  "install": ["bun", "install", 0],
-  "frozen": ["bun", "install", "--frozen-lockfile", 0],
-  "global": ["bun", "add", "-g", 0],
-  "add": ["bun", "add", 0],
-  "upgrade": ["bun", "update", 0],
-  "upgrade-interactive": ["bun", "update", "-i", 0],
-  "dedupe": null,
-  "why": ["bun", "why", 0],
-  "execute": ["bun", "x", 0],
-  "execute-local": ["bun", "x", 0],
-  "uninstall": ["bun", "remove", 0],
-  "global_uninstall": ["bun", "remove", "-g", 0]
+	"agent": ["bun", 0],
+	"run": [
+		"bun",
+		"run",
+		0
+	],
+	"install": [
+		"bun",
+		"install",
+		0
+	],
+	"frozen": [
+		"bun",
+		"install",
+		"--frozen-lockfile",
+		0
+	],
+	"global": [
+		"bun",
+		"add",
+		"-g",
+		0
+	],
+	"add": [
+		"bun",
+		"add",
+		0
+	],
+	"upgrade": [
+		"bun",
+		"update",
+		0
+	],
+	"upgrade-interactive": [
+		"bun",
+		"update",
+		"-i",
+		0
+	],
+	"dedupe": [
+		"bun",
+		"dedupe",
+		0
+	],
+	"why": [
+		"bun",
+		"why",
+		0
+	],
+	"execute": [
+		"bun",
+		"x",
+		0
+	],
+	"execute-local": [
+		"bun",
+		"x",
+		0
+	],
+	"uninstall": [
+		"bun",
+		"remove",
+		0
+	],
+	"global_uninstall": [
+		"bun",
+		"remove",
+		"-g",
+		0
+	]
 };
 const aube = {
-  "agent": ["aube", 0],
-  "run": ["aube", "run", 0],
-  "install": ["aube", "install", 0],
-  "frozen": ["aube", "install", "--frozen-lockfile", 0],
-  "global": ["aube", "add", "-g", 0],
-  "add": ["aube", "add", 0],
-  "upgrade": ["aube", "update", 0],
-  "upgrade-interactive": ["aube", "update", "-i", 0],
-  "dedupe": ["aube", "dedupe", 0],
-  "why": ["aube", "why", 0],
-  "execute": ["aube", "dlx", 0],
-  "execute-local": ["aube", "exec", 0],
-  "uninstall": ["aube", "remove", 0],
-  "global_uninstall": ["aube", "remove", "-g", 0]
+	"agent": ["aube", 0],
+	"run": [
+		"aube",
+		"run",
+		0
+	],
+	"install": [
+		"aube",
+		"install",
+		0
+	],
+	"frozen": [
+		"aube",
+		"install",
+		"--frozen-lockfile",
+		0
+	],
+	"global": [
+		"aube",
+		"add",
+		"-g",
+		0
+	],
+	"add": [
+		"aube",
+		"add",
+		0
+	],
+	"upgrade": [
+		"aube",
+		"update",
+		0
+	],
+	"upgrade-interactive": [
+		"aube",
+		"update",
+		"-i",
+		0
+	],
+	"dedupe": [
+		"aube",
+		"dedupe",
+		0
+	],
+	"why": [
+		"aube",
+		"why",
+		0
+	],
+	"execute": [
+		"aube",
+		"dlx",
+		0
+	],
+	"execute-local": [
+		"aube",
+		"exec",
+		0
+	],
+	"uninstall": [
+		"aube",
+		"remove",
+		0
+	],
+	"global_uninstall": [
+		"aube",
+		"remove",
+		"-g",
+		0
+	]
 };
 function denoAdd(args) {
-  if (args.includes("--npm") || args.includes("--jsr"))
-    return ["deno", "add", ...args];
-  return ["deno", "add", ...args.map((arg) => arg.startsWith("-") || arg.includes(":") ? arg : `npm:${arg}`)];
+	if (args.includes("--npm") || args.includes("--jsr")) return [
+		"deno",
+		"add",
+		...args
+	];
+	return [
+		"deno",
+		"add",
+		...args.map((arg) => arg.startsWith("-") || arg.includes(":") ? arg : `npm:${arg}`)
+	];
 }
 const deno = {
-  "agent": ["deno", 0],
-  "run": ["deno", "task", 0],
-  "install": ["deno", "install", 0],
-  "frozen": ["deno", "install", "--frozen", 0],
-  "global": ["deno", "install", "-g", 0],
-  "add": denoAdd,
-  "upgrade": ["deno", "outdated", "--update", 0],
-  "upgrade-interactive": ["deno", "outdated", "--update", 0],
-  "dedupe": null,
-  "why": ["deno", "why", 0],
-  "execute": ["deno", "x", 0],
-  "execute-local": ["deno", "task", "--eval", 0],
-  "uninstall": ["deno", "remove", 0],
-  "global_uninstall": ["deno", "uninstall", "-g", 0]
+	"agent": ["deno", 0],
+	"run": [
+		"deno",
+		"task",
+		0
+	],
+	"install": [
+		"deno",
+		"install",
+		0
+	],
+	"frozen": [
+		"deno",
+		"install",
+		"--frozen",
+		0
+	],
+	"global": [
+		"deno",
+		"install",
+		"-g",
+		0
+	],
+	"add": denoAdd,
+	"upgrade": [
+		"deno",
+		"outdated",
+		"--update",
+		0
+	],
+	"upgrade-interactive": [
+		"deno",
+		"outdated",
+		"--update",
+		0
+	],
+	"dedupe": null,
+	"why": [
+		"deno",
+		"why",
+		0
+	],
+	"execute": [
+		"deno",
+		"x",
+		0
+	],
+	"execute-local": [
+		"deno",
+		"task",
+		"--eval",
+		0
+	],
+	"uninstall": [
+		"deno",
+		"remove",
+		0
+	],
+	"global_uninstall": [
+		"deno",
+		"uninstall",
+		"-g",
+		0
+	]
 };
 const nub = {
-  "agent": ["nub", 0],
-  "run": ["nub", "run", 0],
-  "install": ["nub", "install", 0],
-  "frozen": ["nub", "install", "--frozen-lockfile", 0],
-  "global": ["nub", "add", "-g", 0],
-  "add": ["nub", "add", 0],
-  "upgrade": ["nub", "update", 0],
-  "upgrade-interactive": ["nub", "update", "-i", 0],
-  "dedupe": ["nub", "dedupe", 0],
-  "why": ["nub", "why", 0],
-  "execute": ["nubx", 0],
-  "execute-local": ["nub", "exec", 0],
-  "uninstall": ["nub", "remove", 0],
-  "global_uninstall": ["nub", "remove", "-g", 0]
+	"agent": ["nub", 0],
+	"run": [
+		"nub",
+		"run",
+		0
+	],
+	"install": [
+		"nub",
+		"install",
+		0
+	],
+	"frozen": [
+		"nub",
+		"install",
+		"--frozen-lockfile",
+		0
+	],
+	"global": [
+		"nub",
+		"add",
+		"-g",
+		0
+	],
+	"add": [
+		"nub",
+		"add",
+		0
+	],
+	"upgrade": [
+		"nub",
+		"update",
+		0
+	],
+	"upgrade-interactive": [
+		"nub",
+		"update",
+		"-i",
+		0
+	],
+	"dedupe": [
+		"nub",
+		"dedupe",
+		0
+	],
+	"why": [
+		"nub",
+		"why",
+		0
+	],
+	"execute": ["nubx", 0],
+	"execute-local": [
+		"nub",
+		"exec",
+		0
+	],
+	"uninstall": [
+		"nub",
+		"remove",
+		0
+	],
+	"global_uninstall": [
+		"nub",
+		"remove",
+		"-g",
+		0
+	]
 };
 const upm = {
-  "agent": ["upm", 0],
-  "run": ["upm", "run", 0],
-  "install": ["upm", "install", 0],
-  "frozen": ["upm", "install", "--frozen-lockfile", 0],
-  "global": null,
-  "add": ["upm", "add", 0],
-  "upgrade": null,
-  "upgrade-interactive": null,
-  "dedupe": ["upm", "dedupe", 0],
-  "execute": ["upx", 0],
-  "execute-local": ["upm", "exec", 0],
-  "uninstall": ["upm", "remove", 0],
-  "global_uninstall": null,
-  "why": null
+	"agent": ["upm", 0],
+	"run": [
+		"upm",
+		"run",
+		0
+	],
+	"install": [
+		"upm",
+		"install",
+		0
+	],
+	"frozen": [
+		"upm",
+		"install",
+		"--frozen-lockfile",
+		0
+	],
+	"global": null,
+	"add": [
+		"upm",
+		"add",
+		0
+	],
+	"upgrade": null,
+	"upgrade-interactive": null,
+	"dedupe": [
+		"upm",
+		"dedupe",
+		0
+	],
+	"execute": ["upx", 0],
+	"execute-local": [
+		"upm",
+		"exec",
+		0
+	],
+	"uninstall": [
+		"upm",
+		"remove",
+		0
+	],
+	"global_uninstall": null,
+	"why": null
 };
 const COMMANDS = {
-  "npm": npm,
-  "yarn": yarn,
-  "yarn@berry": yarnBerry,
-  "pnpm": pnpm,
-  // pnpm v6.x or below
-  "pnpm@6": {
-    ...pnpm,
-    run: dashDashArg("pnpm", "run", ["-F", "--filter"])
-  },
-  "pnpm-rush": pnpmRush,
-  "bun": bun,
-  "aube": aube,
-  "deno": deno,
-  "nub": nub,
-  "upm": upm
+	"npm": npm,
+	"yarn": yarn,
+	"yarn@berry": yarnBerry,
+	"pnpm": pnpm,
+	"pnpm@6": {
+		...pnpm,
+		run: dashDashArg("pnpm", "run", ["-F", "--filter"])
+	},
+	"pnpm-rush": pnpmRush,
+	"bun": bun,
+	"aube": aube,
+	"deno": deno,
+	"nub": nub,
+	"upm": upm
 };
 const WORKSPACE_ROOT_CHECK_COMMANDS = {
-  "yarn": ["add", "uninstall"],
-  "pnpm": ["add"],
-  "pnpm@6": ["add"],
-  "pnpm-rush": ["add"]
+	"yarn": ["add", "uninstall"],
+	"pnpm": ["add"],
+	"pnpm@6": ["add"],
+	"pnpm-rush": ["add"]
+};
+const SAVE_EXACT_FLAGS = {
+	"npm": "--save-exact",
+	"yarn": "--exact",
+	"yarn@berry": "--exact",
+	"pnpm": "--save-exact",
+	"pnpm@6": "--save-exact",
+	"pnpm-rush": "--save-exact",
+	"bun": "--exact"
 };
 const MINIMUM_RELEASE_AGE_FLAGS = {
-  "npm": {
-    commands: ["install", "add", "upgrade", "global", "execute"],
-    flag: (minutes) => `--min-release-age=${minutes / 1440}`
-  },
-  "pnpm": {
-    commands: ["install", "add", "upgrade", "upgrade-interactive", "global", "execute"],
-    flag: (minutes) => `--config.minimum-release-age=${minutes}`
-  },
-  "pnpm-rush": {
-    commands: ["install", "add", "upgrade", "upgrade-interactive", "global", "execute"],
-    flag: (minutes) => `--config.minimum-release-age=${minutes}`
-  },
-  "bun": {
-    commands: ["install", "add", "upgrade", "upgrade-interactive", "global"],
-    flag: (minutes) => `--minimum-release-age=${minutes * 60}`
-  },
-  "deno": {
-    commands: ["install", "add", "global", "execute"],
-    flag: (minutes) => `--minimum-dependency-age=${minutes}`
-  },
-  "nub": {
-    commands: ["install", "add", "upgrade", "upgrade-interactive", "global", "execute"],
-    flag: (minutes) => `--minimum-release-age=${minutes}`
-  },
-  "upm": {
-    commands: ["install", "add", "execute"],
-    flag: (minutes) => `--min-release-age=${minutes / 1440}`
-  }
+	"npm": {
+		commands: [
+			"install",
+			"add",
+			"upgrade",
+			"global",
+			"execute"
+		],
+		flag: (minutes) => `--min-release-age=${minutes / 1440}`
+	},
+	"pnpm": {
+		commands: [
+			"install",
+			"add",
+			"upgrade",
+			"upgrade-interactive",
+			"global",
+			"execute"
+		],
+		flag: (minutes) => `--config.minimum-release-age=${minutes}`
+	},
+	"pnpm-rush": {
+		commands: [
+			"install",
+			"add",
+			"upgrade",
+			"upgrade-interactive",
+			"global",
+			"execute"
+		],
+		flag: (minutes) => `--config.minimum-release-age=${minutes}`
+	},
+	"bun": {
+		commands: [
+			"install",
+			"add",
+			"upgrade",
+			"upgrade-interactive",
+			"global"
+		],
+		flag: (minutes) => `--minimum-release-age=${minutes * 60}`
+	},
+	"deno": {
+		commands: [
+			"install",
+			"add",
+			"global",
+			"execute"
+		],
+		flag: (minutes) => `--minimum-dependency-age=${minutes}`
+	},
+	"nub": {
+		commands: [
+			"install",
+			"add",
+			"upgrade",
+			"upgrade-interactive",
+			"global",
+			"execute"
+		],
+		flag: (minutes) => `--minimum-release-age=${minutes}`
+	},
+	"upm": {
+		commands: [
+			"install",
+			"add",
+			"execute"
+		],
+		flag: (minutes) => `--min-release-age=${minutes / 1440}`
+	}
 };
+/**
+* Resolve the command for the agent merging the command arguments with the provided arguments.
+*
+* For example, to show how to install `@antfu/ni` globally using `pnpm`:
+* ```js
+* import { resolveCommand } from 'package-manager-detector/commands'
+* const { command, args } = resolveCommand('pnpm', 'global', ['@antfu/ni'])
+* console.log(`${command} ${args.join(' ')}`) // 'pnpm add -g @antfu/ni'
+* ```
+*
+* @param agent The agent to use.
+* @param command the command to resolve.
+* @param args The arguments to pass to the command.
+* @param options Additional options to resolve the command.
+* @returns {ResolvedCommand} The resolved command or `null` if the agent command is not found.
+*/
 function resolveCommand(agent, command, args, options = {}) {
-  const value = COMMANDS[agent][command];
-  if (options.ignoreWorkspaceRootCheck && WORKSPACE_ROOT_CHECK_COMMANDS[agent]?.includes(command))
-    args = ["--ignore-workspace-root-check", ...args];
-  const releaseAge = MINIMUM_RELEASE_AGE_FLAGS[agent];
-  if (options.minimumReleaseAge != null && releaseAge?.commands.includes(command))
-    args = [releaseAge.flag(options.minimumReleaseAge), ...args];
-  return constructCommand(value, args);
+	const value = COMMANDS[agent][command];
+	if (options.ignoreWorkspaceRootCheck && WORKSPACE_ROOT_CHECK_COMMANDS[agent]?.includes(command)) args = ["--ignore-workspace-root-check", ...args];
+	const releaseAge = MINIMUM_RELEASE_AGE_FLAGS[agent];
+	if (options.minimumReleaseAge != null && releaseAge?.commands.includes(command)) args = [releaseAge.flag(options.minimumReleaseAge), ...args];
+	const saveExactFlag = SAVE_EXACT_FLAGS[agent];
+	if (options.saveExact && saveExactFlag && command === "add") ;
+	return constructCommand(value, args);
 }
+/**
+* Construct the command from the agent command merging the command arguments with the provided arguments.
+* @param value {AgentCommandValue} The agent command to use.
+* @param args The arguments to pass to the command.
+* @returns {ResolvedCommand} The resolved command or `null` if the command is `null`.
+*/
 function constructCommand(value, args) {
-  if (value == null)
-    return null;
-  const list = typeof value === "function" ? value(args) : value.flatMap((v) => {
-    if (typeof v === "number")
-      return args;
-    return [v];
-  });
-  return {
-    command: list[0],
-    args: list.slice(1)
-  };
+	if (value == null) return null;
+	const list = typeof value === "function" ? value(args) : value.flatMap((v) => {
+		if (typeof v === "number") return args;
+		return [v];
+	});
+	return {
+		command: list[0],
+		args: list.slice(1)
+	};
 }
 
+// src/constants.ts
 const AGENTS = [
-  "npm",
-  "yarn",
-  "yarn@berry",
-  "pnpm",
-  "pnpm@6",
-  "pnpm-rush",
-  "bun",
-  "deno",
-  "nub",
-  "aube",
-  "upm"
+	"npm",
+	"yarn",
+	"yarn@berry",
+	"pnpm",
+	"pnpm@6",
+	"pnpm-rush",
+	"bun",
+	"deno",
+	"nub",
+	"aube",
+	"upm"
 ];
 const LOCKS = {
-  "aube-lock.yaml": "aube",
-  "aube-workspace.yaml": "aube",
-  "bun.lock": "bun",
-  "bun.lockb": "bun",
-  "deno.lock": "deno",
-  "nub.lock": "nub",
-  "upm.lock": "upm",
-  "pnpm-lock.yaml": "pnpm",
-  "pnpm-workspace.yaml": "pnpm",
-  "yarn.lock": "yarn",
-  "package-lock.json": "npm",
-  "npm-shrinkwrap.json": "npm"
+	"aube-lock.yaml": "aube",
+	"aube-workspace.yaml": "aube",
+	"bun.lock": "bun",
+	"bun.lockb": "bun",
+	"deno.lock": "deno",
+	"nub.lock": "nub",
+	"upm.lock": "upm",
+	"pnpm-lock.yaml": "pnpm",
+	"pnpm-workspace.yaml": "pnpm",
+	"yarn.lock": "yarn",
+	"package-lock.json": "npm",
+	"npm-shrinkwrap.json": "npm"
 };
 const INSTALL_METADATA = {
-  "node_modules/.aube/": "aube",
-  "node_modules/.deno/": "deno",
-  "node_modules/.pnpm/": "pnpm",
-  "node_modules/.upm/": "upm",
-  "node_modules/.yarn-state.yml": "yarn",
-  // yarn v2+ (node-modules)
-  "node_modules/.yarn_integrity": "yarn",
-  // yarn v1
-  "node_modules/.package-lock.json": "npm",
-  ".pnp.cjs": "yarn",
-  // yarn v3+ (pnp)
-  ".pnp.js": "yarn",
-  // yarn v2 (pnp)
-  "bun.lock": "bun",
-  "bun.lockb": "bun"
+	"node_modules/.aube/": "aube",
+	"node_modules/.deno/": "deno",
+	"node_modules/.pnpm/": "pnpm",
+	"node_modules/.upm/": "upm",
+	"node_modules/.yarn-state.yml": "yarn",
+	"node_modules/.yarn_integrity": "yarn",
+	"node_modules/.package-lock.json": "npm",
+	".pnp.cjs": "yarn",
+	".pnp.js": "yarn",
+	"bun.lock": "bun",
+	"bun.lockb": "bun"
 };
 
-async function pathExists(path2, type) {
-  try {
-    const stat = await fs$1.stat(path2);
-    return type === "file" ? stat.isFile() : stat.isDirectory();
-  } catch {
-    return false;
-  }
+// src/detect.ts
+async function pathExists(path, type) {
+	try {
+		const stat = await fs$1.stat(path);
+		return type === "file" ? stat.isFile() : stat.isDirectory();
+	} catch {
+		return false;
+	}
 }
 function* lookup(cwd = process$1.cwd()) {
-  let directory = path$1.resolve(cwd);
-  const { root } = path$1.parse(directory);
-  while (directory && directory !== root) {
-    yield directory;
-    directory = path$1.dirname(directory);
-  }
+	let directory = path$1.resolve(cwd);
+	const { root } = path$1.parse(directory);
+	while (directory && directory !== root) {
+		yield directory;
+		directory = path$1.dirname(directory);
+	}
 }
-async function parsePackageJson(filepath, options) {
-  if (!filepath || !await pathExists(filepath, "file"))
-    return null;
-  return await handlePackageManager(filepath, options);
+async function readPackageJson(filepath, options) {
+	if (!await pathExists(filepath, "file")) return null;
+	try {
+		const content = await fs$1.readFile(filepath, "utf8");
+		return options.packageJsonParser ? await options.packageJsonParser(content, filepath) : JSON.parse(content);
+	} catch {
+		return null;
+	}
 }
+function resolvePackageManagerField(pkg, options) {
+	const raw = pkg.packageManager;
+	if (typeof raw !== "string") return null;
+	const [name, ver] = raw.replace(/^\^/, "").split("@");
+	return resolveOrUnknown(name, ver, raw, options);
+}
+function resolveDevEnginesField(pkg, options) {
+	const devEngines = pkg.devEngines?.packageManager;
+	if (typeof devEngines?.name !== "string") return null;
+	return resolveOrUnknown(devEngines.name, devEngines.version, devEngines.name, options);
+}
+function resolvePackageJsonFields(pkg, options) {
+	return typeof pkg.packageManager === "string" ? resolvePackageManagerField(pkg, options) : resolveDevEnginesField(pkg, options);
+}
+function isRush(directory) {
+	return pathExists(path$1.join(directory, "rush.json"), "file");
+}
+function resolveOrUnknown(name, ver, raw, options) {
+	try {
+		return resolveAgent(name, normalizeAgentVersion(ver)) ?? options.onUnknown?.(raw) ?? null;
+	} catch {
+		return null;
+	}
+}
+/**
+* The default detection strategies, in the order they run for every directory.
+*/
+const DEFAULT_STRATEGIES = Object.freeze([
+	"lockfile",
+	"packageManager-field",
+	"devEngines-field"
+]);
+/**
+* Detects the package manager used in the project.
+* @param options {DetectOptions} The options to use when detecting the package manager.
+* @returns {Promise<DetectResult | null>} The detected package manager or `null` if not found.
+*/
 async function detect(options = {}) {
-  const {
-    cwd,
-    strategies = ["lockfile", "packageManager-field", "devEngines-field"]
-  } = options;
-  let stopDir;
-  if (typeof options.stopDir === "string") {
-    const resolved = path$1.resolve(options.stopDir);
-    stopDir = (dir) => dir === resolved;
-  } else {
-    stopDir = options.stopDir;
-  }
-  for (const directory of lookup(cwd)) {
-    for (const strategy of strategies) {
-      switch (strategy) {
-        case "lockfile": {
-          if (await pathExists(path$1.join(directory, "rush.json"), "file")) {
-            return { name: "pnpm", agent: "pnpm-rush" };
-          }
-          for (const lock of Object.keys(LOCKS)) {
-            if (await pathExists(path$1.join(directory, lock), "file")) {
-              const name = LOCKS[lock];
-              const result = await parsePackageJson(path$1.join(directory, "package.json"), options);
-              if (result)
-                return result;
-              else
-                return { name, agent: name };
-            }
-          }
-          break;
-        }
-        case "packageManager-field":
-        case "devEngines-field": {
-          const result = await parsePackageJson(path$1.join(directory, "package.json"), options);
-          if (result)
-            return result;
-          break;
-        }
-        case "install-metadata": {
-          for (const metadata of Object.keys(INSTALL_METADATA)) {
-            const fileOrDir = metadata.endsWith("/") ? "dir" : "file";
-            if (await pathExists(path$1.join(directory, metadata), fileOrDir)) {
-              const name = INSTALL_METADATA[metadata];
-              const agent = name === "yarn" ? isMetadataYarnClassic(metadata) ? "yarn" : "yarn@berry" : name;
-              return { name, agent };
-            }
-          }
-          break;
-        }
-      }
-    }
-    if (stopDir?.(directory))
-      break;
-  }
-  return null;
+	const { cwd, strategies = DEFAULT_STRATEGIES } = options;
+	const startDir = path$1.resolve(cwd ?? process$1.cwd());
+	let stopDir;
+	if (typeof options.stopDir === "string") {
+		const resolved = path$1.resolve(options.stopDir);
+		stopDir = (dir) => dir === resolved;
+	} else stopDir = options.stopDir;
+	for (const directory of lookup(startDir)) {
+		let packageJson;
+		const readPackageJsonAtDirectory = () => packageJson ??= readPackageJson(path$1.join(directory, "package.json"), options);
+		let stopRequested = false;
+		const context = {
+			directory,
+			cwd: startDir,
+			options,
+			pathExists,
+			stop: () => {
+				stopRequested = true;
+			}
+		};
+		for (const strategy of strategies) {
+			if (typeof strategy === "function") {
+				const result = await strategy(context);
+				if (result) return result;
+				continue;
+			}
+			switch (strategy) {
+				case "rush":
+					if (await isRush(directory)) return {
+						name: "pnpm",
+						agent: "pnpm-rush"
+					};
+					break;
+				case "packageManager-field": {
+					const pkg = await readPackageJsonAtDirectory();
+					if (pkg) {
+						const result = resolvePackageManagerField(pkg, options);
+						if (result) return result;
+					}
+					break;
+				}
+				case "devEngines-field": {
+					const pkg = await readPackageJsonAtDirectory();
+					if (pkg) {
+						const result = resolveDevEnginesField(pkg, options);
+						if (result) return result;
+					}
+					break;
+				}
+				case "lockfile":
+					if (await isRush(directory)) return {
+						name: "pnpm",
+						agent: "pnpm-rush"
+					};
+					for (const lock of Object.keys(LOCKS)) if (await pathExists(path$1.join(directory, lock), "file")) {
+						const name = LOCKS[lock];
+						const pkg = await readPackageJsonAtDirectory();
+						return pkg && resolvePackageJsonFields(pkg, options) || {
+							name,
+							agent: name
+						};
+					}
+					break;
+				case "install-metadata": for (const metadata of Object.keys(INSTALL_METADATA)) {
+					const fileOrDir = metadata.endsWith("/") ? "dir" : "file";
+					if (await pathExists(path$1.join(directory, metadata), fileOrDir)) {
+						const name = INSTALL_METADATA[metadata];
+						return {
+							name,
+							agent: name === "yarn" ? isMetadataYarnClassic(metadata) ? "yarn" : "yarn@berry" : name
+						};
+					}
+				}
+			}
+		}
+		if (stopRequested || stopDir?.(directory)) break;
+	}
+	return null;
 }
+/**
+* Extracts the `major[.minor[.patch]]` part of a version string, e.g. `^9.12.1+sha512.abc` becomes `9.12.1`.
+* @param version The raw version, as found in `packageManager` or `devEngines.packageManager.version`.
+* @returns The extracted version, or the input unchanged if it contains no numeric version.
+*/
 function normalizeAgentVersion(version) {
-  return version?.match(/\d+(\.\d+){0,2}/)?.[0] ?? version;
+	return version?.match(/\d+(\.\d+){0,2}/)?.[0] ?? version;
 }
-function getNameAndVer(pkg) {
-  if (typeof pkg.packageManager === "string") {
-    const [name, ver] = pkg.packageManager.replace(/^\^/, "").split("@");
-    return { name, ver: normalizeAgentVersion(ver) };
-  }
-  if (typeof pkg.devEngines?.packageManager?.name === "string") {
-    return {
-      name: pkg.devEngines.packageManager.name,
-      ver: normalizeAgentVersion(pkg.devEngines.packageManager.version)
-    };
-  }
-  return void 0;
-}
-async function handlePackageManager(filepath, options) {
-  try {
-    const content = await fs$1.readFile(filepath, "utf8");
-    const pkg = options.packageJsonParser ? await options.packageJsonParser(content, filepath) : JSON.parse(content);
-    const nameAndVer = getNameAndVer(pkg);
-    if (nameAndVer) {
-      return resolveAgent(nameAndVer.name, nameAndVer.ver) ?? options.onUnknown?.(pkg.packageManager) ?? null;
-    }
-  } catch {
-  }
-  return null;
-}
+/**
+* Resolves the agent for a package manager name and version, e.g. to pass to `resolveCommand` without running `detect`.
+*
+* Yarn above v1 resolves to `yarn@berry` (with version `berry`) and pnpm below v7 to `pnpm@6`.
+* @param name The package manager name.
+* @param ver The package manager version, see `normalizeAgentVersion`.
+* @returns The resolved name, agent and version, or `undefined` if the name is not a known agent.
+*/
 function resolveAgent(name, ver) {
-  let agent;
-  let version = ver;
-  if (name === "yarn" && ver && Number.parseInt(ver) > 1) {
-    agent = "yarn@berry";
-    version = "berry";
-    return { name, agent, version };
-  } else if (name === "pnpm" && ver && Number.parseInt(ver) < 7) {
-    agent = "pnpm@6";
-    return { name, agent, version };
-  } else if (AGENTS.includes(name)) {
-    agent = name;
-    return { name, agent, version };
-  }
+	let agent;
+	let version = ver;
+	if (name === "yarn" && ver && Number.parseInt(ver) > 1) {
+		agent = "yarn@berry";
+		version = "berry";
+		return {
+			name,
+			agent,
+			version
+		};
+	} else if (name === "pnpm" && ver && Number.parseInt(ver) < 7) {
+		agent = "pnpm@6";
+		return {
+			name,
+			agent,
+			version
+		};
+	} else if (AGENTS.includes(name)) {
+		agent = name;
+		return {
+			name,
+			agent,
+			version
+		};
+	}
 }
 function isMetadataYarnClassic(metadataPath) {
-  return metadataPath.endsWith(".yarn_integrity");
+	return metadataPath.endsWith(".yarn_integrity");
 }
 
 // Valid string terminator sequences are ESC\ and 0x9c; OSC also accepts BEL.
